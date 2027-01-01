@@ -6,11 +6,19 @@ tower will answer. Sound is the only light down here.
 
 **Play:** https://belfry.tiiny.site/ (signed-out, no install)
 
-**Film (34s, real-GPU full-run autopilot capture):**
-https://belfry.tiiny.site/film.mp4
+**Film (34s, real-GPU full-run autopilot capture, unlisted YouTube):**
+https://youtu.be/1s-WVcBH51A
+
+Video masters (`film.mp4`, trailers) stay local and are not committed; public
+showcase videos are hosted on YouTube instead of Git.
 
 Capture modes: append `?auto=1` for an autopilot that sails the run itself
 (used to record the film), `?poster=1` / `?film=1` for clean HUD-free frames.
+`?quality=high|medium|low` sets the render tier (also cycled in-game), and
+`?stats=1` shows FPS + buffer size. `SAVE STILL` exports the current canvas.
+
+Render-quality roadmap lives outside this deployable folder, in the repo's ignored
+`research/` tree.
 
 ## The one rule
 
@@ -46,6 +54,7 @@ snapshot until this source is redeployed.
 | `Space` | Ring Maud — her note pulses out and finds the walls |
 | `R` | Instant restart |
 | `Launch` button | Start the run |
+| `QUALITY` / `SAVE STILL` | Cycle render tier (High/Medium/Low) · export a PNG still |
 
 Clean centre crossings build a **streak** (centre = ×2); missing a gate breaks
 it. Best crossing time and longest streak persist between visits. Touch
@@ -77,7 +86,9 @@ bypass for an emergency with `SKIP_SECRET_SCAN=1` or `git commit --no-verify`.
 - `src/main.js` — scene, camera, game loop, UI wiring
 - `src/skiff.js` — tow-line simulation (skiff + Maud pendulum)
 - `src/tower.js` — procedural flooded tower + great bell, GLB swap-in
-- `src/water.js` — flood water plane
+- `src/water.js` — layered flood water: planar reflection, Fresnel, wake foam, sonar rings, caustics
+- `src/post.js` — film post chain: bloom, brush/ink pass, split-tone grade, vignette, grain
+- `src/look.js` — procedural PMREM environment, sky dome, shared world-space sonar field, glint-capped brass, wet waterline, contact shadows
 - `src/pulses.js` — Maud's sonar ring pulses that reveal the walls
 - `src/audio.js` — generated ambience/SFX with WebAudio synthesis fallback
 - `src/assets.js` — GLB loading (meshopt-decoded) with procedural fallbacks

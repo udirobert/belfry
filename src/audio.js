@@ -54,7 +54,7 @@ const FILES = {
 };
 
 export class AudioEngine {
-  constructor() { this.ok = false; this.bufs = {}; this.tier = 0; }
+  constructor() { this.ok = false; this.bufs = {}; this.tier = 0; this.level = 0; }
 
   async start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
@@ -64,7 +64,10 @@ export class AudioEngine {
     this.master = ctx.createGain(); this.master.gain.value = 0.85;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3;
-    this.master.connect(comp); comp.connect(ctx.destination);
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.82;
+    this.analyser = analyser; this._td = new Uint8Array(analyser.fftSize);
+    this.master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
 
     this.music = ctx.createGain(); this.music.gain.value = 0; this.music.connect(this.master);
     this.amb = ctx.createGain(); this.amb.gain.value = 0; this.amb.connect(this.master);
@@ -125,6 +128,36 @@ export class AudioEngine {
     }
     this.loopLap = loop('lap', 0.3, 1, 950);
     this.loopWind = loop('wind', 0.16, 1, 700);
+    // procedural rain + flood rush beds (no files; follows the water climb)
+    const n = Math.floor(ctx.sampleRate * 2);
+    const nb = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = nb.getChannelData(ch);
+      let lastV = 0;
+      for (let i = 0; i < n; i++) {
+        const white = Math.random() * 2 - 1;
+        lastV = lastV * 0.72 + white * 0.28;
+        d[i] = lastV;
+      }
+    }
+    const mkNoise = (gain, type, freq, q) => {
+      const src = ctx.createBufferSource(); src.buffer = nb; src.loop = true;
+      const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+      const g = ctx.createGain(); g.gain.value = gain;
+      src.connect(f); f.connect(g); g.connect(this.amb); src.start(t);
+      return { src, g, f };
+    };
+    this.rainBed = mkNoise(0.035, 'highpass', 1100, 0.4);
+    this.rushBed = mkNoise(0.045, 'bandpass', 320, 0.7);
+  }
+
+  getLevel() {
+    if (!this.analyser) return 0;
+    this.analyser.getByteTimeDomainData(this._td);
+    let sum = 0;
+    for (let i = 0; i < this._td.length; i++) { const v = (this._td[i] - 128) / 128; sum += v * v; }
+    this.level += (Math.sqrt(sum / this._td.length) - this.level) * 0.25;
+    return this.level;
   }
 
   setTier(i) {
@@ -137,13 +170,20 @@ export class AudioEngine {
       g.gain.cancelScheduledValues(t);
       g.gain.setTargetAtTime(target, t, 1.1);
     });
+    if (this.rainBed) this.rainBed.g.gain.setTargetAtTime(0.03 + i * 0.018, t, 1.4);
+    if (this.rushBed) this.rushBed.g.gain.setTargetAtTime(0.035 + i * 0.03, t, 1.4);
   }
 
-  play(buf, gain = 1, rate = 1) {
+  play(buf, gain = 1, rate = 1, pan = 0) {
     if (!this.ctx || !buf) return;
     const src = this.ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
     const g = this.ctx.createGain(); g.gain.value = gain;
-    src.connect(g); g.connect(this.sfx); src.start();
+    src.connect(g);
+    if (pan && this.ctx.createStereoPanner) {
+      const p = this.ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(p); p.connect(this.sfx);
+    } else g.connect(this.sfx);
+    src.start();
   }
 
   ringMaud() {
