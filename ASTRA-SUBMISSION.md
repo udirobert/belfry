@@ -105,7 +105,8 @@ model-reviewed (sometimes YC staff) before listing — submit early.
 
 - [ ] Recover/paste the verbatim Devin prompt into `belfry/PROMPT.md` if available
 - [x] Re-upload the refreshed 16 s hero cut to YouTube unlisted: https://youtu.be/xuM4IdePatM (silent; README/PROMPT updated)
-- [ ] Update the film link in the X post / Astra entry to the new 16 s hero cut (the 34 s link https://youtu.be/1s-WVcBH51A is still the old cut)
+- [x] Update the Astra entry ("How I made it" + prompt) to link the new 16 s hero cut https://youtu.be/xuM4IdePatM and the full 34 s run https://youtu.be/1s-WVcBH51A
+- [ ] Update the film link in the X post to the new 16 s hero cut (the X post still embeds the 34 s cut https://youtu.be/1s-WVcBH51A)
 - [x] X post: https://x.com/thisyearnofear/status/2139035137220194491 (film, poster + run card)
 - [x] Redeploy Tiiny with competitive pass + run-card PNG; refresh poster/OG
 - [x] Update Astra entry description, "How I made it" and prompt; link X post in entry
