@@ -248,6 +248,10 @@ let runSteps = 0;
 let runTrace = null, runResult = null, runShareUrl = '';
 let beaconPop = 0;
 let phase = 'title';
+// Title tableau: place Maud and the skiff just short of the inner gate so the
+// landing screen shows the bell, the boat, the gate and the sonar ring together.
+// launch() resets the sim to the real start line, so play is unaffected.
+Object.assign(sim, { x: 0.8, z: -0.5, bx: -0.2, bz: 2.2, h: Math.PI, rope: 3.4, sway: 0 });
 let waterY = 0, tierIdx = 0, rising = false, riseFrom = 0, riseTo = 0, riseT = 0;
 let activeGate = 0;
 let elapsed = 0, clockT = 0, lastRing = -10, ringFlash = 0;
@@ -277,6 +281,16 @@ const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').ma
 const AUTO = PARAMS.has('auto') || PARAMS.has('film');
 const CLEAN = PARAMS.has('poster') || PARAMS.has('film');
 if (CLEAN) document.body.classList.add('clean');
+// Optional still/film camera override: ?cam=x,y,z&lookat=x,y,z.
+// Used only by the poster/clip capture scripts; normal play keeps the chase camera.
+const CAM_OVERRIDE = (PARAMS.get('cam') || '').split(',').map(Number);
+const LOOK_OVERRIDE = (PARAMS.get('lookat') || '').split(',').map(Number);
+const HAS_CAM = CAM_OVERRIDE.length === 3 && CAM_OVERRIDE.every(Number.isFinite);
+const HAS_LOOK = LOOK_OVERRIDE.length === 3 && LOOK_OVERRIDE.every(Number.isFinite);
+const captureCam = {
+  pos: HAS_CAM ? CAM_OVERRIDE : null,
+  look: HAS_LOOK ? LOOK_OVERRIDE : null,
+};
 
 // Riso is a print medium, not a dimmer film: the night's near-black shadows print
 // as solid key ink and swallow the architecture. The riso rig relights the night
@@ -629,13 +643,13 @@ function tick(dt, t) {
       lastAutoPulse = titleT;
       pulses.emit({ x: sim.bx, y: waterY + 0.8, z: sim.bz, speed: 23, maxR: 48, strength: 0.85, kind: 'cool' });
     }
-    // title framing: skiff + Maud held in the right half beside the card,
-    // with a slow side-orbit so the scene is visible and never crowds the lens.
-    _v.set(1.0 + Math.sin(titleT * 0.12) * 0.45, 3.6 + Math.sin(titleT * 0.17) * 0.15, 6.55);
+    // title framing: Maud in the foreground, skiff and inner gate behind,
+    // held right of the card with a slow drift.
+    _v.set(-1.8 + Math.sin(titleT * 0.09) * 0.22, 2.2 + Math.sin(titleT * 0.13) * 0.08, 6.9);
     pushOutOfPillars(_v, 1.45);
     clampCam(_v);
     camPos.lerp(_v, 1 - Math.exp(-dt * 1.2));
-    _v.set(-0.8, 1.9, 1.2);
+    _v.set(1.0, 2.7, -1.8);
     camLook.lerp(_v, 1 - Math.exp(-dt * 1.2));
   } else {
     const rawInput = phase === 'sail' ? (AUTO ? autoInput() : readInput()) : { steer: 0, haul: true };
@@ -866,6 +880,8 @@ function tick(dt, t) {
     shake *= Math.exp(-dt * 9.0);
   }
   camera.lookAt(camLook);
+  if (captureCam.pos) camera.position.set(captureCam.pos[0], captureCam.pos[1], captureCam.pos[2]);
+  if (captureCam.look) camera.lookAt(captureCam.look[0], captureCam.look[1], captureCam.look[2]);
 }
 
 // ---- film post chain: bloom + ink edge + split-tone grade + grain. ?flat=1 bypasses it.
@@ -996,6 +1012,7 @@ function frame(now) {
     getResult: () => runResult,
     verify: (t) => verifyTrace(t, { samples: true }),
     sim, tower, pulses, audio, camera, scene, beacon,
+    setCamera: (pos, look) => { captureCam.pos = pos || null; captureCam.look = look || null; },
   };
   frameNo++;
 }

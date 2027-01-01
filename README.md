@@ -10,6 +10,9 @@ she is the only voice the tower will answer. Sound is the only light down here.
 - **Source:** https://github.com/udirobert/belfry
 - **Film (34s, real-GPU full-run autopilot capture, unlisted YouTube):**
   https://youtu.be/1s-WVcBH51A
+- **Hero cut (16s, refreshed title tableau + full-run highlights, 1280×720/24fps):**
+  local master `belfry-v2-qa/media/belfry-hero-16s.mp4` (not committed; pending
+  YouTube re-upload to replace the 34s film link)
 
 ## Judge's 2-minute path
 
@@ -23,14 +26,18 @@ she is the only voice the tower will answer. Sound is the only light down here.
    autopilot crossing, and shows the verified time, gates, streak and hash. Change
    `claim.time` in a copy of the JSON and paste it in to see the verifier reject
    the false claim.
-4. Read [`PROMPT.md`](PROMPT.md) for honest build provenance and the reconstructed
-   build brief.
+4. Run `npm test` for the verifier receipt, or read [`PROMPT.md`](PROMPT.md) for
+   the remix brief, technical receipts and honest build provenance.
 
 Video masters (`film.mp4`, trailers) stay local and are not committed; public
 showcase videos are hosted on YouTube instead of Git.
 
 Capture modes: append `?auto=1` for an autopilot that sails the run itself
 (used to record the film), `?poster=1` / `?film=1` for clean HUD-free frames.
+The title screen stages Maud and the skiff just short of the inner gate so the
+bell, boat, gate and sonar ring are all in frame; `launch()` still resets to the
+real start line. `poster.png` (1600×900) and `og-image.jpg` (1200×630) are
+captures of that in-engine title tableau.
 `?quality=high|medium|low` sets the render tier (also cycled in-game), and
 `?stats=1` shows FPS + buffer size. `SAVE STILL` exports the current canvas.
 
@@ -53,8 +60,29 @@ rules, draws the path, and rejects a trace whose claimed time, gates, streak or
 hash does not match. No server is required. Offline scorer for CI/sharing:
 
 ```bash
+npm test                                  # 8 assertions: demo + tamper rejection
+npm run verify:demo                       # verifies demo-trace.json
 node tools/verify-trace.mjs trace.json
 node tools/verify-trace.mjs --card trace.json
+```
+
+**Technical receipt.** `demo-trace.json` is 3,545 input steps at 120 Hz with 21
+rings: **0:29.54**, **3/3 gates**, best streak **×2**, replay hash
+`fa6a09d7edb31fce7914bdb2ce2d2a03a2fd06753483dfc1bec4f9b289697d6a`. The CLI
+exits 0 for the demo and 1 for a tampered time, gates, streak or hash; the same
+checks run in `tools/verify-trace.test.mjs` in both browser and Node code.
+
+```json
+{
+  "ok": true,
+  "time": 29.541666666666668,
+  "gates": 3,
+  "gatesTotal": 3,
+  "bestStreak": 2,
+  "steps": 3545,
+  "rings": 21,
+  "hash": "fa6a09d7edb31fce7914bdb2ce2d2a03a2fd06753483dfc1bec4f9b289697d6a"
+}
 ```
 
 The trace is deterministic input verification, not a server-side anti-bot check:
@@ -153,6 +181,7 @@ bypass for an emergency with `SKIP_SECRET_SCAN=1` or `git commit --no-verify`.
 - `verify.html` / `verify.css` / `src/verify.js` — local run verifier and replay viewer (preloads `demo-trace.json`)
 - `demo-trace.json` — verified autopilot demonstration crossing (0:29.54, 3/3 gates)
 - `tools/verify-trace.mjs` — Node CLI scorer for trace files
+- `tools/verify-trace.test.mjs` — `npm test` receipt: demo trace, published claim and tamper rejection
 - `src/runcard.js` — canvas-rendered shareable run-card PNG (replayed route + stats + hash)
 - `src/pulses.js` — Maud's sonar ring pulses that reveal the walls
 - `src/audio.js` — generated ambience/SFX with WebAudio synthesis fallback

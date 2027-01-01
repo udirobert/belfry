@@ -8,5 +8,9 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/udirobert/belfry.git"
+  },
+  "scripts": {
+    "test": "node --test tools/verify-trace.test.mjs",
+    "verify:demo": "node tools/verify-trace.mjs demo-trace.json"
   }
 }
