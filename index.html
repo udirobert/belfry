@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bellwake — Chapter Zero: The Flooded Belfry</title>
+<meta name="description" content="Bellwake — Chapter Zero: The Flooded Belfry. Tow Maud, the fog bell, into the drowned tower. Sound is the only light.">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="vignette" aria-hidden="true"></div>
+
+<div id="title" class="overlay">
+  <div class="cartouche">
+    <div class="overline">BELLWAKE &middot; CHAPTER ZERO</div>
+    <h1>The Flooded Belfry</h1>
+    <p class="lede">The harbour&rsquo;s great bell has not rung since the flood. Bring Maud inside &mdash; she is the only voice the tower will answer.</p>
+    <ul class="controls">
+      <li><span class="keys"><kbd>A</kbd><kbd>D</kbd></span><span>steer the skiff</span></li>
+      <li><span class="keys"><kbd>Shift</kbd></span><span>haul the line &middot; let go to surge</span></li>
+      <li><span class="keys"><kbd>Space</kbd></span><span>ring Maud &mdash; sound is the only light down here</span></li>
+    </ul>
+    <button id="launch" type="button">Launch</button>
+    <div class="foot">a bell-towing chapter in the dark<span id="bestline"></span></div>
+  </div>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="pips">
+    <span class="pip" data-i="0"></span>
+    <span class="pip" data-i="1"></span>
+    <span class="pip" data-i="2"></span>
+  </div>
+  <div id="hint"></div>
+  <div id="clock"></div>
+</div>
+
+<div id="toast" aria-live="polite"></div>
+<div id="touch">
+  <button type="button" data-k="KeyA" aria-label="Steer left">◀</button>
+  <button type="button" data-k="ShiftLeft" aria-label="Haul the line">HAUL</button>
+  <button type="button" data-ring="1" aria-label="Ring Maud">RING</button>
+  <button type="button" data-k="KeyD" aria-label="Steer right">▶</button>
+</div>
+
+<div id="end" class="overlay hidden">
+  <div class="cartouche">
+    <div class="overline">CHAPTER ZERO COMPLETE</div>
+    <h1>The great bell answers.</h1>
+    <p class="lede" id="endline"></p>
+    <button id="again" type="button">Sail again</button>
+    <div class="foot">BELLWAKE &mdash; Chapter Zero &middot; a Tripo Chapter Zero entry</div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
