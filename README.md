@@ -18,6 +18,25 @@ The boat doesn't score — **the bell does**. Maud swings on a tow line behind t
 skiff. Full throttle swings her wide; haul the line in to tuck her tight, then
 release to surge down the straight. Only Maud crossing a gate counts.
 
+## Story
+
+Wick Sound, the night of the flood. The last bellkeeper carried Maud — the
+tower's fog bell — up into the dark and never came down. She is the only voice
+the tower still answers.
+
+- Each gate Maud wakes answers the same way, and the water climbs. The toasts
+  turn: `THE WATER CLIMBS` → `THE TOWER OPENS TO THE FLOOD` → `IT IS NOT
+  FLOODING. IT IS LIFTING YOU.` — the tower lets the flood in to carry you up.
+- Top chamber: a hanging cold lantern beside the great bell — `A cold lantern.
+  A slack rope. No keeper.` You ring in his place.
+- End line: the town above the waterline hears it; the keeper never came down —
+  Maud found someone to ring for him. Next hook: `CHAPTER ONE: THE STORM OUTSIDE`.
+
+Narrative pass (v2, 1 Jan 2027): copy + one prop (`tower.js` keeper's lantern)
++ the 3 s arrival dwell in `main.js`; mechanics, tuning and audio unchanged.
+Tested with the `?auto=1` autopilot run. The live Tiiny build stays at the v1
+snapshot until this source is redeployed.
+
 ## Controls
 
 | Input | Action |
@@ -46,6 +65,11 @@ python3 -m http.server 8791
 
 ES modules + import maps need http(s) or a local server — `file://` alone won't
 load the module graph in all browsers.
+
+Pre-commit secret scanning: enable the repo hook once with
+`git config core.hooksPath .githooks`. It uses `gitleaks` when installed
+(config in `.gitleaks.toml`) and falls back to a pattern scan otherwise;
+bypass for an emergency with `SKIP_SECRET_SCAN=1` or `git commit --no-verify`.
 
 ## Structure
 
