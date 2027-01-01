@@ -117,10 +117,10 @@ Build a compact 3D browser game, "Bellwake — Chapter Zero: The Flooded Belfry"
   390 px mobile layout checked; cold-load measured in Daytona Chromium; run-card
   PNG generated in Chromium; `npm test` covers the verifier receipt.
 - **Launch post:** https://x.com/thisyearnofear/status/2139035137220194491
-- **Film (34 s autopilot capture, unlisted):** https://youtu.be/1s-WVcBH51A
+- **Film (16 s hero cut, unlisted):** https://youtu.be/xuM4IdePatM — silent
+  title → start pulse → gate → rise → great bell → dawn → title, 1280×720/24fps
+  (local master `belfry-v2-qa/media/belfry-hero-16s.mp4`).
+- **Full run (34 s autopilot capture, unlisted):** https://youtu.be/1s-WVcBH51A
 - **Hero assets:** refreshed `poster.png`/`og-image.jpg` from the in-engine title
   tableau (Maud foreground, skiff, inner gate, sonar ring; title camera now
-  stages those positions and `launch()` resets to the real start line). New
-  16 s hero cut at 1280×720/24fps: local master
-  `belfry-v2-qa/media/belfry-hero-16s.mp4` (silent; title → start pulse → gate
-  → rise → great bell → dawn → title), pending YouTube re-upload.
+  stages those positions and `launch()` resets to the real start line).

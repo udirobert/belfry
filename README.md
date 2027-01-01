@@ -8,11 +8,10 @@ she is the only voice the tower will answer. Sound is the only light down here.
 - **Verify a run (one click):** https://belfry.tiiny.site/verify.html — opens a
   verified autopilot demo replay; paste or share your own trace below it.
 - **Source:** https://github.com/udirobert/belfry
-- **Film (34s, real-GPU full-run autopilot capture, unlisted YouTube):**
+- **Film (16s hero cut, refreshed title tableau + full-run highlights, unlisted YouTube):**
+  https://youtu.be/xuM4IdePatM
+- **Full run (34s, real-GPU full-run autopilot capture, unlisted YouTube):**
   https://youtu.be/1s-WVcBH51A
-- **Hero cut (16s, refreshed title tableau + full-run highlights, 1280×720/24fps):**
-  local master `belfry-v2-qa/media/belfry-hero-16s.mp4` (not committed; pending
-  YouTube re-upload to replace the 34s film link)
 
 ## Judge's 2-minute path
 
