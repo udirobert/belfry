@@ -9,6 +9,7 @@ import { loadModel, TWEAKS } from './assets.js';
 import { createPost } from './post.js';
 import { makeEnvironment, createSky, patchMaterial, updateSonar, contactShadow, SONAR } from './look.js';
 import { createRecorder, quantizeInput, verifyTrace, attachClaim, encodeTraceParam, formatTraceTime, runCardText } from './trace.js';
+import { downloadRunCard } from './runcard.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('stage');
@@ -19,7 +20,7 @@ const ui = {
   quality: $('quality'), savepic: $('savepic'), stats: $('stats'),
   ringcue: $('ringcue'), ringBtn: document.querySelector('#touch [data-ring]'),
   runCard: $('runCard'), rcTime: $('rcTime'), rcGates: $('rcGates'), rcStreak: $('rcStreak'),
-  rcHash: $('rcHash'), copyCard: $('copyCard'), openVerify: $('openVerify'),
+  rcHash: $('rcHash'), copyCard: $('copyCard'), saveCard: $('saveCard'), openVerify: $('openVerify'),
 };
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -400,7 +401,7 @@ function greatAnswer() {
 
 function finishTrace() {
   runTrace = recorder.finish();
-  runResult = runTrace ? verifyTrace(runTrace) : null;
+  runResult = runTrace ? verifyTrace(runTrace, { samples: true }) : null;
   if (runResult && !runResult.ok) console.warn('[trace] replay check:', runResult.reason);
 }
 
@@ -416,6 +417,7 @@ function updateRunCard() {
   ui.rcStreak.textContent = '×' + runResult.bestStreak;
   ui.rcHash.textContent = runResult.hashShort;
   ui.rcHash.title = runResult.hash;
+  if (ui.saveCard) { ui.saveCard.disabled = false; ui.saveCard.textContent = 'SAVE RUN CARD PNG'; }
   const claimed = attachClaim(runTrace, runResult);
   runShareUrl = new URL('./verify.html#run=' + encodeTraceParam(claimed), location.href).href;
   ui.openVerify.href = runShareUrl;
@@ -430,6 +432,7 @@ function launch() {
   beaconPop = 0;
   ui.toast.classList.remove('show');
   if (ui.copyCard) ui.copyCard.textContent = 'COPY RUN CARD';
+  if (ui.saveCard) { ui.saveCard.disabled = false; ui.saveCard.textContent = 'SAVE RUN CARD PNG'; }
   Object.assign(sim, createSim());
   waterY = 0; tierIdx = 0; rising = false; activeGate = 0;
   dawnStarted = false; dawnT = 0; dawnTimer = 0; endShown = false; finale = 0;
@@ -470,6 +473,22 @@ try {
 
 ui.launch.addEventListener('click', launch);
 ui.again.addEventListener('click', resetRun);
+if (ui.saveCard) {
+  ui.saveCard.addEventListener('click', async () => {
+    if (!runTrace || !runResult || !runResult.ok) return;
+    ui.saveCard.disabled = true;
+    ui.saveCard.textContent = 'SAVING…';
+    try {
+      await downloadRunCard(runResult, { verifyUrl: runShareUrl });
+      ui.saveCard.textContent = 'SAVED PNG';
+    } catch {
+      ui.saveCard.textContent = 'COULD NOT SAVE';
+    }
+    ui.saveCard.disabled = false;
+    setTimeout(() => { if (ui.saveCard) ui.saveCard.textContent = 'SAVE RUN CARD PNG'; }, 1800);
+  });
+}
+
 if (ui.copyCard) {
   ui.copyCard.addEventListener('click', async () => {
     if (!runTrace || !runResult || !runResult.ok) return;

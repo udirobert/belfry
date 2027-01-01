@@ -183,7 +183,12 @@ body.clean #hud, body.clean #toast, body.clean #hint, body.clean #tools, body.cl
   background: rgba(215, 166, 74, 0.14); border: 1px solid rgba(215, 166, 74, 0.5);
   border-radius: 2px; padding: 7px 10px; cursor: pointer;
 }
-#copyCard:hover { background: rgba(215, 166, 74, 0.28); }
+#copyCard:hover, #saveCard:hover { background: rgba(215, 166, 74, 0.28); }
+#saveCard {
+  font-family: Georgia, serif; font-size: 10px; letter-spacing: 0.16em; color: var(--cream);
+  background: rgba(127, 214, 232, 0.10); border: 1px solid rgba(127, 214, 232, 0.42);
+  border-radius: 2px; padding: 7px 10px; cursor: pointer;
+}
 #openVerify {
   font-size: 10px; letter-spacing: 0.16em; color: var(--brass-hi); text-decoration: none;
   border-bottom: 1px solid rgba(242, 200, 119, 0.35); padding-bottom: 2px;

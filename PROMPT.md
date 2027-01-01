@@ -2,13 +2,17 @@
 
 ## How this was made (honest provenance)
 
-- **Game code/design iteration:** built 2026-12-31 → 2027-01-01 with **GPT-6.3 Astra
-  running inside Devin** (owner-directed, while Codex login/Astra access was being
+- **Majority of the game — Devin + Astra:** the core 3D scene, skiff/bell
+  tow-line physics, flooded tower and water, audio wiring, UI and gameplay
+  mechanics were built 2026-12-31 → 2027-01-01 with **GPT-6.3 Astra running
+  inside Devin** (owner-directed, while Codex login/Astra access was being
   sorted out).
-- **Finishing pass:** 2027-01-01 — playability verification, asset-integrity check,
-  deployment to Tiiny (tiiny.host; Netlify host removed at owner's request 2027-01-01), and this submission pack prepared with the owner's local
-  agent/Codex environment (no API-credit/Codex-Astra spend; see
-  `../ASTRA-SUBMISSION.md`).
+- **Finishing pass (local, 2027-01-01):** narrative/visual polish, run traces +
+  local verifier, run-card PNG export, first-30-seconds onboarding, cold-start
+  tuning, playability verification, asset-integrity check, deployment to Tiiny
+  (tiiny.host; Netlify host removed at owner's request 2027-01-01), and this
+  submission pack prepared with the owner's local agent/Codex environment (no
+  API-credit/Codex-Astra spend; see `../ASTRA-SUBMISSION.md`).
 - **3D model assets (GLB):** generated with Tripo for the parent Bellwake
   "Chapter Zero" work (`harbor-skiff`, `harbor-bell-hero`, `tower-winch`,
   `tower-pulley`); procedural fallbacks are built into `src/tower.js` / `src/skiff.js`
@@ -70,6 +74,13 @@ Build a compact 3D browser game, "Bellwake — Chapter Zero: The Flooded Belfry"
   hints; instant `R` / `Sail again` restart.
 - Cold start: modulepreload for Three, deferred top-chamber props, small SFX and
   ambience loaded before music/dawn, and the great-bell synth moved off launch.
+- Run-card PNG: `SAVE RUN CARD PNG` on the finish card renders a 1200×675
+  share image with the replayed route, time, gates, streak, replay hash and
+  verifier link (`src/runcard.js`).
 - QA: autopilot trace verified live and offline; tamper claims rejected; 390px
-  mobile layout checked; cold-load measured in Daytona Chromium (software WebGL).
-  The live Tiiny build remains the earlier snapshot until redeployed.
+  mobile layout checked; cold-load measured in Daytona Chromium (software WebGL);
+  run-card PNG generated from the autopilot trace in Chromium.
+- Redeployed to https://belfry.tiiny.site/ on 1 Jan 2027 with the new build,
+  refreshed poster/OG image, and updated the Astra entry description,
+  "How I made it" and prompt; launch post:
+  https://x.com/thisyearnofear/status/2139035137220194491

@@ -25,7 +25,9 @@ Render-quality roadmap lives outside this deployable folder, in the repo's ignor
 Every completed run records its steering/haul input at the 120 Hz physics step
 plus the exact ring steps. The finish card shows the verified **run card** (time,
 gates, best streak, replay hash); `COPY RUN CARD` copies it with a
-`verify.html#run=...` link, and `VERIFY RUN` opens that link directly.
+`verify.html#run=...` link, `VERIFY RUN` opens that link directly, and
+`SAVE RUN CARD PNG` exports a 1200×675 share image with the replayed route,
+stats, hash and `verify.html` link.
 
 The verifier replays the trace with the same skiff physics and gate rules, draws
 the path, and rejects a trace whose claimed time, gates, streak or hash does not
@@ -73,9 +75,10 @@ lantern, turning gate toasts and the 3 s arrival dwell; the competitive pass the
 added the shared sonar/material look (`look.js`), PMREM environment, moon
 shadows, film post chain, quality selector, `SAVE STILL`, run traces + verifier,
 first-30 s ring cue/gate beacon, and cold-start asset deferral. Mechanics and
-run tuning are unchanged. The live Tiiny build stays at the pre-pass snapshot
-until this source is redeployed; `verify.html` and run cards live in this tree.
-Verified with the `?auto=1` autopilot run and the sandbox cold-load suite.
+run tuning are unchanged. The Tiiny deploy was updated with this build on
+1 Jan 2027, including the run-card PNG export, poster and OG image; `verify.html`
+and run cards live in this tree. Verified with the `?auto=1` autopilot run and the
+sandbox cold-load suite.
 
 ## Controls
 
@@ -87,7 +90,7 @@ Verified with the `?auto=1` autopilot run and the sandbox cold-load suite.
 | `R` | Instant restart |
 | `Launch` button | Start the run |
 | `QUALITY` / `SAVE STILL` | Cycle render tier (High/Medium/Low) · export a PNG still |
-| `COPY RUN CARD` / `VERIFY RUN` | Share the finish card + trace link · open `verify.html` |
+| `COPY RUN CARD` / `SAVE RUN CARD PNG` / `VERIFY RUN` | Share the finish card + trace link · export a shareable PNG run card · open `verify.html` |
 
 Clean centre crossings build a **streak** (centre = ×2); missing a gate breaks
 it. Best crossing time and longest streak persist between visits. Touch
@@ -125,6 +128,7 @@ bypass for an emergency with `SKIP_SECRET_SCAN=1` or `git commit --no-verify`.
 - `src/trace.js` — deterministic 120 Hz input recorder, replay scorer, SHA-256 replay hash, trace encode/decode, run-card text
 - `verify.html` / `verify.css` / `src/verify.js` — local run verifier and replay viewer
 - `tools/verify-trace.mjs` — Node CLI scorer for trace files
+- `src/runcard.js` — canvas-rendered shareable run-card PNG (replayed route + stats + hash)
 - `src/pulses.js` — Maud's sonar ring pulses that reveal the walls
 - `src/audio.js` — generated ambience/SFX with WebAudio synthesis fallback
 - `src/assets.js` — GLB loading (meshopt-decoded) with procedural fallbacks
@@ -134,7 +138,12 @@ bypass for an emergency with `SKIP_SECRET_SCAN=1` or `git commit --no-verify`.
 
 ## Provenance
 
-Built with GPT-6.3 Astra (via Devin), finished and deployed 2027-01-01.
+**The majority of the game was built with GPT-6.3 Astra running inside Devin**
+(2026-12-31 → 2027-01-01): the core 3D scene, skiff/bell tow-line simulation,
+flooded tower and water, audio wiring, UI and mechanics came from that
+owner-directed Devin build. The finishing pass (narrative and visual polish,
+run traces + verifier, run-card PNG export, onboarding, cold-start tuning,
+deployment, QA and docs) was completed locally on 2027-01-01.
 Full prompt/provenance: [`PROMPT.md`](PROMPT.md). GLB models were generated with
 Tripo and audio carried over from the parent Bellwake project (ElevenLabs
 masters, documented in the repo root `TOOLS.md`); every GLB has a procedural
