@@ -20,6 +20,34 @@ Capture modes: append `?auto=1` for an autopilot that sails the run itself
 Render-quality roadmap lives outside this deployable folder, in the repo's ignored
 `research/` tree.
 
+## Run traces and the verifier
+
+Every completed run records its steering/haul input at the 120 Hz physics step
+plus the exact ring steps. The finish card shows the verified **run card** (time,
+gates, best streak, replay hash); `COPY RUN CARD` copies it with a
+`verify.html#run=...` link, and `VERIFY RUN` opens that link directly.
+
+The verifier replays the trace with the same skiff physics and gate rules, draws
+the path, and rejects a trace whose claimed time, gates, streak or hash does not
+match. No server is required. Offline scorer for CI/sharing:
+
+```bash
+node tools/verify-trace.mjs trace.json
+node tools/verify-trace.mjs --card trace.json
+```
+
+The trace is deterministic input verification, not a server-side anti-bot check:
+an autopilot trace still verifies, but a run card cannot claim a time its inputs
+did not produce.
+
+## First 30 seconds
+
+On launch, a pulsing ring cue stays on screen until Maud's pulse wakes the active
+gate, and the woken gate carries a cyan halo beacon until you tow her through it.
+The first gate sits directly ahead of the skiff, so the loop is visible without
+reading: ring -> the pulse reaches the gate -> the gate lights -> sail through.
+`R` (or `Sail again` on the finish card) restarts instantly without a page reload.
+
 ## The one rule
 
 The boat doesn't score — **the bell does**. Maud swings on a tow line behind the
@@ -40,10 +68,14 @@ the tower still answers.
 - End line: the town above the waterline hears it; the keeper never came down —
   Maud found someone to ring for him. Next hook: `CHAPTER ONE: THE STORM OUTSIDE`.
 
-Narrative pass (v2, 1 Jan 2027): copy + one prop (`tower.js` keeper's lantern)
-+ the 3 s arrival dwell in `main.js`; mechanics, tuning and audio unchanged.
-Tested with the `?auto=1` autopilot run. The live Tiiny build stays at the v1
-snapshot until this source is redeployed.
+Post-submission passes (1 Jan 2027): the v2 narrative pass added the keeper's
+lantern, turning gate toasts and the 3 s arrival dwell; the competitive pass then
+added the shared sonar/material look (`look.js`), PMREM environment, moon
+shadows, film post chain, quality selector, `SAVE STILL`, run traces + verifier,
+first-30 s ring cue/gate beacon, and cold-start asset deferral. Mechanics and
+run tuning are unchanged. The live Tiiny build stays at the pre-pass snapshot
+until this source is redeployed; `verify.html` and run cards live in this tree.
+Verified with the `?auto=1` autopilot run and the sandbox cold-load suite.
 
 ## Controls
 
@@ -55,6 +87,7 @@ snapshot until this source is redeployed.
 | `R` | Instant restart |
 | `Launch` button | Start the run |
 | `QUALITY` / `SAVE STILL` | Cycle render tier (High/Medium/Low) · export a PNG still |
+| `COPY RUN CARD` / `VERIFY RUN` | Share the finish card + trace link · open `verify.html` |
 
 Clean centre crossings build a **streak** (centre = ×2); missing a gate breaks
 it. Best crossing time and longest streak persist between visits. Touch
@@ -89,6 +122,9 @@ bypass for an emergency with `SKIP_SECRET_SCAN=1` or `git commit --no-verify`.
 - `src/water.js` — layered flood water: planar reflection, Fresnel, wake foam, sonar rings, caustics
 - `src/post.js` — film post chain: bloom, brush/ink pass, split-tone grade, vignette, grain
 - `src/look.js` — procedural PMREM environment, sky dome, shared world-space sonar field, glint-capped brass, wet waterline, contact shadows
+- `src/trace.js` — deterministic 120 Hz input recorder, replay scorer, SHA-256 replay hash, trace encode/decode, run-card text
+- `verify.html` / `verify.css` / `src/verify.js` — local run verifier and replay viewer
+- `tools/verify-trace.mjs` — Node CLI scorer for trace files
 - `src/pulses.js` — Maud's sonar ring pulses that reveal the walls
 - `src/audio.js` — generated ambience/SFX with WebAudio synthesis fallback
 - `src/assets.js` — GLB loading (meshopt-decoded) with procedural fallbacks

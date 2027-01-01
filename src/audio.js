@@ -87,19 +87,54 @@ export class AudioEngine {
     this.bells = {
       maud: makeBell(ctx, 392, 3.4, { bright: 1.35 }),
       gate: makeBell(ctx, 196, 6.0, { bright: 1.0 }),
-      great: makeBell(ctx, 98, 15, { bright: 0.9, peak: 0.95 }),
     };
+    // The 15-second great bell is only needed at dawn; build it off the launch path.
+    setTimeout(() => this._ensureGreat(), 0);
 
-    const jobs = Object.entries(FILES).map(async ([k, f]) => {
+    const loadClip = async ([k, f]) => {
       try {
         const r = await fetch('./assets/audio/' + f);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         this.bufs[k] = await ctx.decodeAudioData(await r.arrayBuffer());
       } catch (e) { /* missing clip just stays silent */ }
-    });
-    await Promise.all(jobs);
+    };
+    // Ring/toll/wake sounds are synthesized immediately; load the small SFX and
+    // the two ambience loops first so the game is audible fast. The long music
+    // and dawn tracks load after the scene is already running.
+    const EARLY = ['lap', 'wind', 'toll', 'splash', 'creak', 'knock', 'glass', 'shimmer', 'skim', 'sting'];
+    const LATE = ['music', 'dawn'];
+    await Promise.all(EARLY.map(k => loadClip([k, FILES[k]])));
     this.ok = true;
     this.beginScene();
+    Promise.all(LATE.map(k => loadClip([k, FILES[k]]))).then(() => {
+      this._startMusic();
+      if (this._wantsDawn) this._startDawnTrack();
+    });
+  }
+
+  _ensureGreat() {
+    if (this.bells && !this.bells.great && this.ctx) {
+      this.bells.great = makeBell(this.ctx, 98, 15, { bright: 0.9, peak: 0.95 });
+    }
+  }
+
+  _startMusic() {
+    const ctx = this.ctx, b = this.bufs.music;
+    if (!ctx || !b || this.musicSrc) return;
+    const src = ctx.createBufferSource(); src.buffer = b; src.loop = true;
+    src.connect(this.music); src.start(ctx.currentTime);
+    this.musicSrc = src;
+  }
+
+  _startDawnTrack() {
+    const ctx = this.ctx;
+    if (!ctx || !this.bufs.dawn || this.dawnSrc) return;
+    this._wantsDawn = false;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = this.bufs.dawn; src.loop = true;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55, t + 3.5);
+    src.connect(g); g.connect(this.amb); src.start(t);
+    this.dawnSrc = { src, g };
   }
 
   beginScene() {
@@ -121,11 +156,7 @@ export class AudioEngine {
       src.start(t);
       return { src, g };
     };
-    if (this.bufs.music) {
-      const src = ctx.createBufferSource(); src.buffer = this.bufs.music; src.loop = true;
-      src.connect(this.music); src.start(t);
-      this.musicSrc = src;
-    }
+    this._startMusic();
     this.loopLap = loop('lap', 0.3, 1, 950);
     this.loopWind = loop('wind', 0.16, 1, 700);
     // procedural rain + flood rush beds (no files; follows the water climb)
@@ -231,6 +262,7 @@ export class AudioEngine {
   }
 
   great() {
+    this._ensureGreat();
     this.play(this.bells?.great, 1.0, 1);
     this.play(this.bufs.toll, 0.7, 0.8);
   }
@@ -239,12 +271,8 @@ export class AudioEngine {
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;
-    if (this.bufs.dawn) {
-      const src = ctx.createBufferSource(); src.buffer = this.bufs.dawn; src.loop = true;
-      const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.55, t + 3.5);
-      src.connect(g); g.connect(this.amb); src.start(t);
-      this.dawnSrc = { src, g };
-    }
+    if (this.bufs.dawn) this._startDawnTrack();
+    else this._wantsDawn = true;
     if (this.loopWind) this.loopWind.g.gain.setTargetAtTime(0.05, t, 2);
     this.music.gain.setTargetAtTime(0.06, t, 2.5);
     this.setTier(3);

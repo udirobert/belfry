@@ -9,6 +9,7 @@ export const SONAR = {
   b: { value: Array.from({ length: SLOTS }, () => new THREE.Vector4()) },
   waterY: { value: 0 },
   dawn: { value: 0 },
+  riso: { value: 0 },
 };
 
 export function updateSonar(pulses, waterY, dawn) {
@@ -50,6 +51,7 @@ export function patchMaterial(mat, { sonar = true, wet = false, glint = false } 
       shader.uniforms.uSonarB = SONAR.b;
       shader.uniforms.uSonarWaterY = SONAR.waterY;
       shader.uniforms.uSonarDawn = SONAR.dawn;
+      shader.uniforms.uSonarRiso = SONAR.riso;
     }
     let vs = shader.vertexShader;
     let fs = shader.fragmentShader;
@@ -62,6 +64,7 @@ export function patchMaterial(mat, { sonar = true, wet = false, glint = false } 
         uniform vec4 uSonarB[${SLOTS}];
         uniform float uSonarWaterY;
         uniform float uSonarDawn;
+        uniform float uSonarRiso;
         varying vec3 vSonarW;`);
     }
     if (wet) {
@@ -83,11 +86,14 @@ export function patchMaterial(mat, { sonar = true, wet = false, glint = false } 
             float behind = max(sa.w - sd, 0.0);
             float glow = ring * 0.95 + exp(-behind * 0.55) * smoothstep(0.0, 1.5, behind) * 0.08;
             glow *= (1.0 - smoothstep(sb.z * 0.82, sb.z, sa.w)) * sb.x;
-            vec3 sc = mix(vec3(0.30, 0.62, 0.74), vec3(1.0, 0.62, 0.28), step(0.5, sb.y));
+            // cyan pours into the key plate and vanishes in print; riso rings
+            // take the ochre plate at a lower gain so they stay below bare paper
+            vec3 sc = mix(vec3(0.30, 0.62, 0.74), vec3(1.0, 0.62, 0.28),
+                          max(step(0.5, sb.y), step(0.5, uSonarRiso)));
             belfrySonar += sc * glow;
           }
         }
-        totalEmissiveRadiance += belfrySonar * 0.78;
+        totalEmissiveRadiance += belfrySonar * mix(0.78, 0.14, uSonarRiso);
         float belfryLine = exp(-pow((vSonarW.y - (uSonarWaterY + 0.04)) / 0.06, 2.0));
         float belfryChop = 0.55 + 0.45 * sin(vSonarW.x * 3.1 + vSonarW.z * 2.3);
         totalEmissiveRadiance += vec3(0.16, 0.23, 0.25) * belfryLine * belfryChop * (0.13 + uSonarDawn * 0.06);`);

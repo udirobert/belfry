@@ -7,7 +7,8 @@ import { createWater } from './water.js';
 import { AudioEngine } from './audio.js';
 import { loadModel, TWEAKS } from './assets.js';
 import { createPost } from './post.js';
-import { makeEnvironment, createSky, patchMaterial, updateSonar, contactShadow } from './look.js';
+import { makeEnvironment, createSky, patchMaterial, updateSonar, contactShadow, SONAR } from './look.js';
+import { createRecorder, quantizeInput, verifyTrace, attachClaim, encodeTraceParam, formatTraceTime, runCardText } from './trace.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('stage');
@@ -16,6 +17,9 @@ const ui = {
   pips: [...document.querySelectorAll('.pip')], hint: $('hint'), clock: $('clock'),
   toast: $('toast'), end: $('end'), endline: $('endline'), again: $('again'),
   quality: $('quality'), savepic: $('savepic'), stats: $('stats'),
+  ringcue: $('ringcue'), ringBtn: document.querySelector('#touch [data-ring]'),
+  runCard: $('runCard'), rcTime: $('rcTime'), rcGates: $('rcGates'), rcStreak: $('rcStreak'),
+  rcHash: $('rcHash'), copyCard: $('copyCard'), openVerify: $('openVerify'),
 };
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -75,6 +79,12 @@ scene.add(topLight);
 const greatWarm = new THREE.PointLight(0xffc88a, 0, 20, 1.35);
 greatWarm.position.set(1.5, CFG.great.y - 0.4, 5.2);
 scene.add(greatWarm);
+// riso-only cool fill from the viewer's side: stone facing the camera has to hold
+// mid-tone or it prints as solid key and the architecture disappears.
+const inkFill = new THREE.DirectionalLight(0x86b4dc, 0);
+inkFill.position.set(-4, 10, 16);
+inkFill.target.position.set(0, 6, 0);
+scene.add(inkFill, inkFill.target);
 
 const water = createWater();
 scene.add(water.mesh);
@@ -115,6 +125,24 @@ maudG.add(maudFallback);
 const contactBoat = contactShadow(2.9, 1.7);
 const contactBell = contactShadow(1.5, 1.3);
 scene.add(contactBoat, contactBell);
+
+// Woken-gate target beacon: makes "the gate answered" a visible place to sail to.
+const beacon = new THREE.Group();
+const beaconMat = new THREE.MeshBasicMaterial({
+  color: 0xaeefff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending,
+  depthWrite: false, side: THREE.DoubleSide, fog: false,
+});
+const beaconBeamMat = new THREE.MeshBasicMaterial({
+  color: 0x8fdcf0, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending,
+  depthWrite: false, side: THREE.DoubleSide, fog: false,
+});
+const beaconOuter = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.026, 8, 48), beaconMat);
+const beaconInner = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.016, 8, 36), beaconMat);
+const beaconBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.28, 4.8, 14, 1, true), beaconBeamMat);
+beaconBeam.position.y = -1.3;
+beacon.add(beaconOuter, beaconInner, beaconBeam);
+beacon.visible = false;
+scene.add(beacon);
 
 function tweak(m, name) {
   const tw = TWEAKS[name];
@@ -179,23 +207,29 @@ function litProp(pivot) {
 const winchPivot = new THREE.Group();
 winchPivot.position.set(2.6, 16.9, -(CFG.wallInner - 1.5));
 scene.add(winchPivot);
-loadModel('tower-winch', { maxDim: 2.3 }).then(m => {
-  if (!m) return;
-  tweak(m, 'tower-winch');
-  m.position.y = -1.1;
-  winchPivot.add(m);
-  litProp(winchPivot);
-});
 const pulleyPivot = new THREE.Group();
 pulleyPivot.position.set(3.5, 20.45, 0);
 scene.add(pulleyPivot);
-loadModel('tower-pulley', { maxDim: 1.5 }).then(m => {
-  if (!m) return;
-  tweak(m, 'tower-pulley');
-  m.position.y = -0.75;
-  pulleyPivot.add(m);
-  litProp(pulleyPivot);
-});
+// Top-chamber props are not visible from the title screen; fetch them after
+// first paint so the skiff and Maud win the cold-start bandwidth race.
+function loadLateProps() {
+  loadModel('tower-winch', { maxDim: 2.3 }).then(m => {
+    if (!m) return;
+    tweak(m, 'tower-winch');
+    m.position.y = -1.1;
+    winchPivot.add(m);
+    litProp(winchPivot);
+  });
+  loadModel('tower-pulley', { maxDim: 1.5 }).then(m => {
+    if (!m) return;
+    tweak(m, 'tower-pulley');
+    m.position.y = -0.75;
+    pulleyPivot.add(m);
+    litProp(pulleyPivot);
+  });
+}
+if ('requestIdleCallback' in window) requestIdleCallback(loadLateProps, { timeout: 2200 });
+else setTimeout(loadLateProps, 1200);
 
 // ---- rope ----
 const ROPE_N = 14;
@@ -208,6 +242,10 @@ scene.add(rope);
 // ---- state ----
 const STEP = 1 / 120;
 const sim = createSim();
+const recorder = createRecorder();
+let runSteps = 0;
+let runTrace = null, runResult = null, runShareUrl = '';
+let beaconPop = 0;
 let phase = 'title';
 let waterY = 0, tierIdx = 0, rising = false, riseFrom = 0, riseTo = 0, riseT = 0;
 let activeGate = 0;
@@ -234,9 +272,24 @@ const GATE_SUB = ['THE WATER CLIMBS', 'THE TOWER OPENS TO THE FLOOD', 'IT IS NOT
 // Capture modes (added 2027-01-01 turbo pass): ?auto=1 autopilot sails the run
 // (for film capture), ?poster=1 / ?film=1 hide HUD chrome for clean frames.
 const PARAMS = new URLSearchParams(location.search);
+const COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 const AUTO = PARAMS.has('auto') || PARAMS.has('film');
 const CLEAN = PARAMS.has('poster') || PARAMS.has('film');
 if (CLEAN) document.body.classList.add('clean');
+
+// Riso is a print medium, not a dimmer film: the night's near-black shadows print
+// as solid key ink and swallow the architecture. The riso rig relights the night
+// so stone sits in mid-tones (petrol-blue plate) while warm stays local (ochre).
+const RISO = (PARAMS.get('look') || '').toLowerCase() === 'riso';
+const FOG_NIGHT_RISO = new THREE.Color(0x21415a);
+const HEMI_SKY_N_RISO = new THREE.Color(0x86b4dc);
+const HEMI_GND_N_RISO = new THREE.Color(0x1d3648);
+if (RISO) {
+  lantern.decay = 1.95; lantern.distance = 22;   // tighter, hotter warm pools
+  chamberFill.color.set(0x7fb2da);                // cool chamber fill -> blue plate
+  SONAR.riso.value = 1;
+  water.uniforms.uCool.value.set(0xffa23c);       // sonar crest -> ochre on water
+}
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const CAM_H = 2.75, CAM_SIDE = 2.4;
@@ -295,6 +348,7 @@ function updatePips() {
 
 function wakeGate(gt) {
   gt.woken = true;
+  if (gt.k === activeGate) beaconPop = 1;
   pulses.emit({ x: gt.center.x, y: gt.center.y, z: gt.center.z, speed: CFG.wake.speed, maxR: CFG.wake.maxR, strength: 0.6, kind: 'gold' });
   gt.swingV = 1.3;
   audio.wake();
@@ -321,6 +375,7 @@ function tryRing() {
   if (phase !== 'sail') return;
   if (elapsed - lastRing < CFG.pulse.cooldown) return;
   lastRing = elapsed;
+  recorder.ring(runSteps);
   audio.ringMaud();
   ringFlash = 1;
   if (tierIdx === 3 && !rising && !dawnStarted) { greatAnswer(); return; }
@@ -340,12 +395,41 @@ function greatAnswer() {
   ringFlash = 1.0;
   toast('The great bell answers.', 'CHAPTER ZERO COMPLETE');
   updatePips();
+  finishTrace();
+}
+
+function finishTrace() {
+  runTrace = recorder.finish();
+  runResult = runTrace ? verifyTrace(runTrace) : null;
+  if (runResult && !runResult.ok) console.warn('[trace] replay check:', runResult.reason);
+}
+
+function updateRunCard() {
+  if (!ui.runCard) return;
+  if (!runTrace || !runResult || !runResult.ok) {
+    ui.runCard.classList.add('hidden');
+    return;
+  }
+  ui.runCard.classList.remove('hidden');
+  ui.rcTime.textContent = formatTraceTime(runResult.time);
+  ui.rcGates.textContent = `${runResult.gates}/${runResult.gatesTotal}`;
+  ui.rcStreak.textContent = '×' + runResult.bestStreak;
+  ui.rcHash.textContent = runResult.hashShort;
+  ui.rcHash.title = runResult.hash;
+  const claimed = attachClaim(runTrace, runResult);
+  runShareUrl = new URL('./verify.html#run=' + encodeTraceParam(claimed), location.href).href;
+  ui.openVerify.href = runShareUrl;
 }
 
 function launch() {
   if (phase !== 'title') return;
   phase = 'sail';
   clockT = 0; elapsed = 0; acc = 0;
+  runSteps = 0; runTrace = null; runResult = null; runShareUrl = '';
+  recorder.start();
+  beaconPop = 0;
+  ui.toast.classList.remove('show');
+  if (ui.copyCard) ui.copyCard.textContent = 'COPY RUN CARD';
   Object.assign(sim, createSim());
   waterY = 0; tierIdx = 0; rising = false; activeGate = 0;
   dawnStarted = false; dawnT = 0; dawnTimer = 0; endShown = false; finale = 0;
@@ -357,6 +441,7 @@ function launch() {
   pulses.clear();
   ui.title.classList.add('hidden');
   ui.hud.classList.remove('hidden');
+  document.body.classList.add('playing');
   ui.launch.blur();
   const fx = Math.sin(sim.h), fz = Math.cos(sim.h);
   const rx = Math.cos(sim.h), rz = -Math.sin(sim.h);
@@ -365,7 +450,8 @@ function launch() {
   clampCam(camPos);
   camLook.set(sim.x + fx * 2.4, waterY + 1.15, sim.z + fz * 2.4);
   updatePips();
-  audio.start().then(() => { audio.setTier(0); audio.splash(); }).catch(() => {});
+  // Let the first sailing frame paint before WebAudio builds its spaces/bells.
+  setTimeout(() => { audio.start().then(() => { audio.setTier(0); audio.splash(); }).catch(() => {}); }, 0);
 }
 
 function resetRun() {
@@ -383,7 +469,24 @@ try {
 } catch {}
 
 ui.launch.addEventListener('click', launch);
-ui.again.addEventListener('click', () => location.reload());
+ui.again.addEventListener('click', resetRun);
+if (ui.copyCard) {
+  ui.copyCard.addEventListener('click', async () => {
+    if (!runTrace || !runResult || !runResult.ok) return;
+    const text = runCardText({ ...runResult, verifyUrl: runShareUrl });
+    try {
+      await navigator.clipboard.writeText(text);
+      ui.copyCard.textContent = 'COPIED';
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); ui.copyCard.textContent = 'COPIED'; } catch {}
+      ta.remove();
+    }
+    setTimeout(() => { if (ui.copyCard) ui.copyCard.textContent = 'COPY RUN CARD'; }, 1600);
+  });
+}
 
 window.addEventListener('keydown', e => {
   if (['Space', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
@@ -391,7 +494,7 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Space' && !e.repeat) tryRing();
   if (e.code === 'Enter') {
     if (phase === 'title') launch();
-    else if (phase === 'dawn' && endShown) location.reload();
+    else if (phase === 'dawn' && endShown) resetRun();
   }
   if (e.code === 'KeyR' && !e.repeat) resetRun();
 });
@@ -448,11 +551,11 @@ function hintFor() {
   if (phase === 'dawn') return '';
   if (rising) return 'The water climbs.';
   if (elapsed - lastMissAt < 2.5) return 'Maud missed the gate — ring, and line her up again.';
-  if (tierIdx === 3) return clockT - topArrivedAt < 3.0 ? '' : 'Ring for the great bell — SPACE.';
+  if (tierIdx === 3) return clockT - topArrivedAt < 3.0 ? '' : (COARSE ? 'Tap RING for the great bell.' : 'Ring for the great bell — SPACE.');
   const gt = tower.gates[activeGate];
   const suf = streak > 1 ? ` · streak ×${streak}` : '';
-  if (!gt.woken) return (activeGate === 0 ? 'Press SPACE — ring Maud, and her note finds the walls.' : 'Ring with SPACE — let her note find the next gate.') + suf;
-  if (activeGate === 0 && elapsed < 14) return 'Tow Maud through the glowing gate — A / D steer · SHIFT hauls, release surges.' + suf;
+  if (!gt.woken) return (activeGate === 0 ? (COARSE ? 'Tap RING — let her note find the walls.' : 'Press SPACE — ring Maud, and her note finds the walls.') : (COARSE ? 'Tap RING — let her note find the next gate.' : 'Ring with SPACE — let her note find the next gate.')) + suf;
+  if (activeGate === 0 && elapsed < 14) return (COARSE ? 'Tow Maud through the glowing gate — ◀ ▶ steer · hold HAUL to tuck her in.' : 'Tow Maud through the glowing gate — A / D steer · SHIFT hauls, release surges.') + suf;
   return 'Tow Maud through ' + gt.def.name.toLowerCase() + '.' + suf;
 }
 
@@ -498,13 +601,18 @@ function tick(dt, t) {
     _v.set(-0.8, 1.9, 1.2);
     camLook.lerp(_v, 1 - Math.exp(-dt * 1.2));
   } else {
-    const input = phase === 'sail' ? (AUTO ? autoInput() : readInput()) : { steer: 0, haul: true };
+    const rawInput = phase === 'sail' ? (AUTO ? autoInput() : readInput()) : { steer: 0, haul: true };
+    const input = phase === 'sail' ? quantizeInput(rawInput) : rawInput;
     acc += dt;
     let guard = 0;
     while (acc >= STEP && guard++ < 12) {
+      if (phase !== 'sail') { acc = 0; break; }
       acc -= STEP;
       const ev = {};
       stepSim(sim, input, STEP, ev);
+      recorder.step(input.steer, input.haul);
+      runSteps++;
+      elapsed = clockT = runSteps * STEP;
       if (ev.surge) { audio.surge(); ringFlash = Math.max(ringFlash, 0.35); }
       if (ev.knock) audio.knock();
       if (phase === 'sail' && !rising && activeGate < CFG.gates.length && tower.gates[activeGate].woken) {
@@ -527,7 +635,6 @@ function tick(dt, t) {
         }
       }
     }
-    if (phase === 'sail') { clockT += dt; elapsed += dt; }
     if (rising) {
       riseT += dt;
       const k = Math.min(1, riseT / CFG.riseDur);
@@ -547,15 +654,20 @@ function tick(dt, t) {
       dawnT = Math.min(1, dawnT + dt / 3.6);
       if (dawnTimer > 4.2 && !endShown) {
         endShown = true;
-        let best = clockT;
+        const res = runResult && runResult.ok ? runResult : null;
+        const finalTime = res ? res.time : clockT;
+        const finalStreak = res ? res.bestStreak : bestStreak;
+        let best = finalTime;
         try {
           const prev = parseFloat(localStorage.getItem(BEST_KEY));
-          if (!prev || clockT < prev) localStorage.setItem(BEST_KEY, String(clockT));
+          if (!prev || finalTime < prev) localStorage.setItem(BEST_KEY, String(finalTime));
           else best = prev;
         } catch {}
-        ui.endline.textContent = `The flood lifted you to the bell, and the town above the waterline heard it. The keeper never came down — in ${fmt(clockT)}, Maud found someone to ring for him. Best crossing ${fmt(best)} · longest streak ×${bestStreak}.`;
+        updateRunCard();
+        ui.endline.textContent = `The flood lifted you to the bell, and the town above the waterline heard it. The keeper never came down — in ${formatTraceTime(finalTime)}, Maud found someone to ring for him. Best crossing ${formatTraceTime(best)} · longest streak ×${finalStreak}.`;
         ui.end.classList.remove('hidden');
         ui.hud.classList.add('hidden');
+        document.body.classList.remove('playing');
       }
     }
     // camera
@@ -602,12 +714,32 @@ function tick(dt, t) {
   updateTower(tower, pulses.live, dt);
   updateSonar(pulses.live, waterY, dawnT);
 
+  // persistent ring around the woken active gate, popping when the pulse wakes it
+  const activeGt = activeGate < tower.gates.length ? tower.gates[activeGate] : null;
+  const showBeacon = phase === 'sail' && !rising && activeGt && activeGt.woken;
+  if (showBeacon) {
+    const c = activeGt.center;
+    beacon.visible = true;
+    beacon.position.set(c.x, c.y - 0.95, c.z);
+    beacon.rotation.y = activeGt.def.axis === 'z' ? 0 : Math.PI / 2;
+    beaconPop = Math.max(0, beaconPop - dt * 2.2);
+    const pop = 1 + beaconPop * 0.55;
+    beaconOuter.scale.setScalar(pop * (1 + 0.05 * Math.sin(t * 3.1)));
+    beaconOuter.rotation.z = t * 0.4;
+    beaconInner.scale.setScalar(pop * (1.1 - 0.06 * Math.sin(t * 4.2)));
+    beaconMat.opacity = 0.26 + 0.08 * Math.sin(t * 2.7) + beaconPop * 0.25;
+    beaconBeamMat.opacity = 0.055 + 0.015 * Math.sin(t * 2.2) + beaconPop * 0.08;
+  } else {
+    beacon.visible = false;
+    beaconPop = 0;
+  }
+
   // water + lights
   water.mesh.position.y = waterY;
   const wu = water.uniforms;
   wu.uTime.value = t;
   wu.uLantern.value.set(sim.x + fx * 0.5, sim.z + fz * 0.5);
-  wu.uLanternI.value = phase === 'title' ? 0.9 : 1 + 0.07 * Math.sin(t * 9.3);
+  wu.uLanternI.value = (phase === 'title' ? 0.9 : 1 + 0.07 * Math.sin(t * 9.3)) * (RISO ? 0.46 : 1);
   wu.uBoatPos.value.set(sim.x, sim.z);
   wu.uBoatDir.value.set(fx, fz);
   wu.uBoat.value = phase === 'title' ? 0.28 : 0.24 + 0.7 * Math.min(1, (sim.v + sim.surge) / CFG.boat.cruise);
@@ -627,7 +759,7 @@ function tick(dt, t) {
   if (!wakeSet) wu.uWake.value.set(0, 0, 0, 0);
   wu.uDawn.value = dawnT;
 
-  scene.fog.color.copy(FOG_NIGHT).lerp(FOG_DAWN, dawnT);
+  scene.fog.color.copy(RISO ? FOG_NIGHT_RISO : FOG_NIGHT).lerp(FOG_DAWN, dawnT);
   scene.background.copy(scene.fog.color);
   sky.uniforms.uDawn.value = dawnT;
   sky.uniforms.uTime.value = t;
@@ -636,10 +768,11 @@ function tick(dt, t) {
   wu.uFogDensity.value = scene.fog.density;
   wu.uDawn.value = dawnT;
   wu.uDawnCol.value.set(0xd98a62).lerp(new THREE.Color(0xffc07a), dawnT);
-  hemi.color.copy(HEMI_SKY_N).lerp(HEMI_SKY_D, dawnT);
-  hemi.groundColor.copy(HEMI_GND_N).lerp(HEMI_GND_D, dawnT);
-  hemi.intensity = 0.78 + dawnT * 0.42;
-  scene.environmentIntensity = 0.70 + dawnT * 0.30;
+  hemi.color.copy((RISO ? HEMI_SKY_N_RISO : HEMI_SKY_N).lerp(HEMI_SKY_D, dawnT));
+  hemi.groundColor.copy((RISO ? HEMI_GND_N_RISO : HEMI_GND_N)).lerp(HEMI_GND_D, dawnT);
+  inkFill.intensity = RISO ? 0.55 : 0;
+  hemi.intensity = (RISO ? 1.6 : 0.78) + dawnT * 0.42;
+  scene.environmentIntensity = (RISO ? 1.0 : 0.70) + dawnT * 0.30;
   renderer.toneMappingExposure = 1.26 + dawnT * 0.12;
 
   const audioLevel = audio.getLevel ? audio.getLevel() : 0;
@@ -647,7 +780,7 @@ function tick(dt, t) {
   lantern.intensity = (phase === 'title' ? 26 : 32 + dawnT * 6) + Math.sin(t * 9.3) * 1.1 + audioLevel * 8;
   spot.position.set(sim.x + fx * 0.3, waterY + 1.25, sim.z + fz * 0.3);
   spot.target.position.set(sim.x + fx * 9, waterY + 0.5, sim.z + fz * 9);
-  spot.intensity = phase === 'title' ? 42 : 46;
+  spot.intensity = phase === 'title' ? 42 : (RISO ? 24 : 46);
   greatWarm.intensity = dawnT * 95;
   dawnSun.intensity = dawnT * 2.6;
   topLight.intensity = 105 + dawnT * 22;
@@ -659,7 +792,7 @@ function tick(dt, t) {
   boatFill.position.set(sim.x, waterY + 3.1, sim.z);
   boatFill.intensity = (phase === 'title' ? 28 : 22) + dawnT * 12;
   chamberFill.position.set(0, waterY + 5.2, 2.5);
-  chamberFill.intensity = (phase === 'title' ? 62 : 18) + dawnT * 12;
+  chamberFill.intensity = (phase === 'title' ? 62 : (RISO ? 28 : 18)) + dawnT * 12;
 
   // skiff + Maud
   const bob = Math.sin(t * 2.05) * 0.035;
@@ -681,6 +814,12 @@ function tick(dt, t) {
   } else {
     setHint('');
   }
+  const needRing = phase === 'sail' && !rising && (
+    (activeGate < CFG.gates.length && !tower.gates[activeGate].woken) ||
+    (tierIdx === 3 && !dawnStarted)
+  );
+  if (ui.ringcue) ui.ringcue.classList.toggle('show', needRing);
+  if (ui.ringBtn) ui.ringBtn.classList.toggle('pulse', needRing);
 
   camera.position.copy(camPos);
   if (shake > 0.002) {
@@ -813,8 +952,11 @@ function frame(now) {
     }
   }
   if (!window.__belfry) window.__belfry = {
-    state: () => ({ phase, tier: tierIdx, water: waterY, rising, gate: activeGate, dawn: dawnT, elapsed, streak, bestStreak, quality, fps: fpsShown }),
-    sim, tower, pulses, audio, camera,
+    state: () => ({ phase, tier: tierIdx, water: waterY, rising, gate: activeGate, dawn: dawnT, elapsed, streak, bestStreak, quality, fps: fpsShown, steps: runSteps, traceOk: !!(runResult && runResult.ok) }),
+    getTrace: () => (runTrace && runResult && runResult.ok ? attachClaim(runTrace, runResult) : null),
+    getResult: () => runResult,
+    verify: (t) => verifyTrace(t, { samples: true }),
+    sim, tower, pulses, audio, camera, scene, beacon,
   };
   frameNo++;
 }

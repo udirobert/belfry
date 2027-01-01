@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bellwake — Run Verifier</title>
+<meta name="description" content="Verify a Bellwake Chapter Zero run card by replaying its 120 Hz input trace.">
+<meta name="theme-color" content="#05090d">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./verify.css">
+</head>
+<body>
+<main>
+  <header>
+    <div class="overline">BELLWAKE &middot; CHAPTER ZERO</div>
+    <h1>Run Verifier</h1>
+    <p class="intro">Every crossing can be recorded as a compact input trace. This page replays it at 120 Hz through the same skiff physics and checks the claimed time, gates, best streak and replay hash. No screenshots needed.</p>
+  </header>
+
+  <section id="empty" class="panel">
+    <p>Open a shared run link, drop in a trace file, or paste a trace card below.</p>
+    <textarea id="paste" spellcheck="false" placeholder="Paste trace JSON or a #run=... value"></textarea>
+    <div class="row">
+      <button id="verifyBtn" type="button">Verify trace</button>
+      <label class="filebtn">Open trace JSON<input id="file" type="file" accept=".json,application/json,text/plain"></label>
+      <a class="quiet" href="./">Play Bellwake</a>
+    </div>
+  </section>
+
+  <section id="result" class="panel hidden">
+    <div id="badge" class="badge">VERIFIED RUN</div>
+    <div class="stats">
+      <div><span>TIME</span><strong id="vTime">—</strong></div>
+      <div><span>GATES</span><strong id="vGates">—</strong></div>
+      <div><span>BEST STREAK</span><strong id="vStreak">—</strong></div>
+      <div><span>TRACE</span><strong id="vSteps">—</strong></div>
+    </div>
+    <div class="hashrow"><span>REPLAY HASH</span><code id="vHash">—</code></div>
+    <p id="vReason" class="reason"></p>
+    <p id="vMeta" class="meta"></p>
+    <div class="mapwrap">
+      <canvas id="map" width="760" height="540" aria-label="Top-down replay of the run"></canvas>
+    </div>
+    <div class="legend">
+      <span><i class="swatch boat"></i>skiff</span>
+      <span><i class="swatch bell"></i>Maud</span>
+      <span><i class="swatch gate"></i>gate</span>
+    </div>
+    <div class="transport">
+      <button id="play" type="button">Play replay</button>
+      <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Replay position">
+      <span id="vClock">0:00.00</span>
+    </div>
+    <div class="row">
+      <button id="copy" type="button">Copy run card</button>
+      <a class="quiet" href="./">Play Bellwake</a>
+    </div>
+    <details>
+      <summary>Raw replay result</summary>
+      <pre id="raw"></pre>
+    </details>
+  </section>
+
+  <section id="invalid" class="panel hidden">
+    <div class="badge bad">INVALID TRACE</div>
+    <p id="invalidReason" class="reason"></p>
+    <div class="row"><a class="quiet" href="./verify.html">Open the verifier</a></div>
+  </section>
+</main>
+<script type="module" src="./src/verify.js"></script>
+</body>
+</html>

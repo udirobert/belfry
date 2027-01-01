@@ -34,6 +34,9 @@
   }
 }
 </script>
+<link rel="modulepreload" href="./vendor/three/three.core.js">
+<link rel="modulepreload" href="./vendor/three/three.module.js">
+<link rel="modulepreload" href="./vendor/three/addons/loaders/GLTFLoader.js">
 </head>
 <body>
 <canvas id="stage"></canvas>
@@ -67,6 +70,7 @@
     <span class="pip" data-i="2"></span>
   </div>
   <div id="hint"></div>
+  <div id="ringcue" aria-hidden="true"><span class="ripple"></span><span class="ripple"></span><span class="core"></span><span class="label">RING</span></div>
   <div id="clock"></div>
 </div>
 
@@ -83,6 +87,19 @@
     <div class="overline">CHAPTER ZERO COMPLETE</div>
     <h1>The great bell answers.</h1>
     <p class="lede" id="endline"></p>
+    <div id="runCard" class="hidden">
+      <div class="rc-title">Run Card</div>
+      <div class="rc-stats">
+        <div><span>TIME</span><strong id="rcTime">—</strong></div>
+        <div><span>GATES</span><strong id="rcGates">—</strong></div>
+        <div><span>BEST STREAK</span><strong id="rcStreak">—</strong></div>
+      </div>
+      <div class="rc-hash"><span>REPLAY HASH</span><code id="rcHash">—</code></div>
+      <div class="rc-actions">
+        <button id="copyCard" type="button">COPY RUN CARD</button>
+        <a id="openVerify" href="./verify.html" target="_blank" rel="noopener">VERIFY RUN ↗</a>
+      </div>
+    </div>
     <button id="again" type="button">Sail again</button>
     <div class="foot">BELLWAKE &mdash; Chapter Zero &middot; a Tripo Chapter Zero entry</div>
     <div class="foot next">NEXT &mdash; CHAPTER ONE: THE STORM OUTSIDE</div>

@@ -54,4 +54,22 @@ Build a compact 3D browser game, "Bellwake — Chapter Zero: The Flooded Belfry"
 
 - Playable build: https://belfry.tiiny.site/
 - Poster frame: `poster.png` (in-engine, first gate, the great bell overhead)
+- Run verifier: `verify.html` (replays a 120 Hz input trace locally; `tools/verify-trace.mjs` is the offline scorer)
 - How it was made: this file + `ASTRA-SUBMISSION.md` in the repo root
+
+## Post-submission additions (1 Jan 2027, owner-directed)
+
+- Narrative pass: the keeper's lantern, turning gate toasts, top-chamber arrival
+  beat and end-card hook (copy/prop only).
+- Competitive pass: procedural PMREM environment and sky, shared world-space sonar
+  field on stone/brass/timber, moon shadow map, film post chain, High/Medium/Low
+  quality selector, `SAVE STILL`, and title/dawn framing changes.
+- Run traces + verifier: deterministic 120 Hz input recording, replay scorer with
+  SHA-256 replay hash, finish run card, copy/share link and `verify.html` viewer.
+- First 30 seconds: pulsing ring cue and woken-gate halo beacon; touch-specific
+  hints; instant `R` / `Sail again` restart.
+- Cold start: modulepreload for Three, deferred top-chamber props, small SFX and
+  ambience loaded before music/dawn, and the great-bell synth moved off launch.
+- QA: autopilot trace verified live and offline; tamper claims rejected; 390px
+  mobile layout checked; cold-load measured in Daytona Chromium (software WebGL).
+  The live Tiiny build remains the earlier snapshot until redeployed.
