@@ -871,7 +871,7 @@ function applyViewport() {
   post.setSize(_dbs.x, _dbs.y);
   if (q.reflect > 0) reflectionRT.setSize(Math.max(1, (_dbs.x * q.reflect) | 0), Math.max(1, (_dbs.y * q.reflect) | 0));
   water.uniforms.uRes.value.set(_dbs.x, _dbs.y);
-  water.uniforms.uReflect.value = q.reflect > 0 ? 1 : 0;
+  water.uniforms.uReflect.value = q.reflect > 0 && !RISO ? 1 : 0;
   renderer.shadowMap.enabled = q.shadows;
   moon.castShadow = q.shadows;
   if (q.shadows) renderer.shadowMap.needsUpdate = true;
@@ -933,7 +933,9 @@ function frame(now) {
   tick(dt, t);
   renderer.getDrawingBufferSize(_dbs);
   water.uniforms.uRes.value.set(_dbs.x, _dbs.y);
-  if (!FLAT && q.reflect > 0) renderReflection();
+  // riso prints the flood as plate, not mirror: the dithered grade hides the
+  // mirrored scene, so skip the extra scene render there
+  if (!FLAT && q.reflect > 0 && !RISO) renderReflection();
   if (q.shadows && frameNo % 4 === 0) renderer.shadowMap.needsUpdate = true;
   if (FLAT || !q.post) {
     renderer.setRenderTarget(null);
@@ -948,7 +950,7 @@ function frame(now) {
     fpsShown = Math.round(fpsFrames * 1000 / (now - fpsT));
     fpsFrames = 0; fpsT = now;
     if (ui.stats && ui.stats.classList.contains('show')) {
-      ui.stats.textContent = `${fpsShown} FPS · ${_dbs.x}×${_dbs.y} · ${q.label}${q.reflect > 0 ? ' · REFLECT' : ''}${q.shadows ? ' · SHADOW' : ''}`;
+      ui.stats.textContent = `${fpsShown} FPS · ${_dbs.x}×${_dbs.y} · ${q.label}${q.reflect > 0 && !RISO ? ' · REFLECT' : ''}${q.shadows ? ' · SHADOW' : ''}`;
     }
   }
   if (!window.__belfry) window.__belfry = {
