@@ -6,7 +6,7 @@ tower will answer. Sound is the only light down here.
 
 **Play:** https://belfry.tiiny.site/ (signed-out, no install)
 
-**Film (34s, real-GPU full-run autopilot capture):** [`film.mp4`](film.mp4) —
+**Film (34s, real-GPU full-run autopilot capture):**
 https://belfry.tiiny.site/film.mp4
 
 Capture modes: append `?auto=1` for an autopilot that sails the run itself
