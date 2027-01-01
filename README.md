@@ -1,13 +1,30 @@
 # Bellwake — The Flooded Belfry
 
-A bell-towing 3D chapter. The harbour's great bell has not rung since the flood.
-Tow Maud, the brass fog bell, into the drowned tower — she is the only voice the
-tower will answer. Sound is the only light down here.
+A standalone 3D chapter in the Bellwake universe. The harbour's great bell has
+not rung since the flood. Tow Maud, the brass fog bell, into the drowned tower —
+she is the only voice the tower will answer. Sound is the only light down here.
 
-**Play:** https://belfry.tiiny.site/ (signed-out, no install)
+- **Play:** https://belfry.tiiny.site/ (signed-out, no install)
+- **Verify a run (one click):** https://belfry.tiiny.site/verify.html — opens a
+  verified autopilot demo replay; paste or share your own trace below it.
+- **Source:** https://github.com/udirobert/belfry
+- **Film (34s, real-GPU full-run autopilot capture, unlisted YouTube):**
+  https://youtu.be/1s-WVcBH51A
 
-**Film (34s, real-GPU full-run autopilot capture, unlisted YouTube):**
-https://youtu.be/1s-WVcBH51A
+## Judge's 2-minute path
+
+1. Open the play link (or `index.html`), press **Launch**, then **Space** to ring
+   Maud. Follow the woken gate's cyan beacon through three gates and ring the
+   great bell at the top.
+2. On the finish card, press **SAVE RUN CARD PNG** for the 1200×675 share image,
+   **BEAT THIS CROSSING** to copy a challenge link, or **VERIFY RUN ↗** to replay
+   this exact trace.
+3. Open `verify.html` with no arguments: it loads `demo-trace.json`, replays the
+   autopilot crossing, and shows the verified time, gates, streak and hash. Change
+   `claim.time` in a copy of the JSON and paste it in to see the verifier reject
+   the false claim.
+4. Read [`PROMPT.md`](PROMPT.md) for honest build provenance and the reconstructed
+   build brief.
 
 Video masters (`film.mp4`, trailers) stay local and are not committed; public
 showcase videos are hosted on YouTube instead of Git.
@@ -29,9 +46,11 @@ gates, best streak, replay hash); `COPY RUN CARD` copies it with a
 `SAVE RUN CARD PNG` exports a 1200×675 share image with the replayed route,
 stats, hash and `verify.html` link.
 
-The verifier replays the trace with the same skiff physics and gate rules, draws
-the path, and rejects a trace whose claimed time, gates, streak or hash does not
-match. No server is required. Offline scorer for CI/sharing:
+`verify.html` opens with `demo-trace.json` preloaded and auto-plays a verified
+0:29.54 autopilot crossing, so the technical claim is visible without hunting
+for a link. The verifier replays the trace with the same skiff physics and gate
+rules, draws the path, and rejects a trace whose claimed time, gates, streak or
+hash does not match. No server is required. Offline scorer for CI/sharing:
 
 ```bash
 node tools/verify-trace.mjs trace.json
@@ -68,7 +87,8 @@ the tower still answers.
 - Top chamber: a hanging cold lantern beside the great bell — `A cold lantern.
   A slack rope. No keeper.` You ring in his place.
 - End line: the town above the waterline hears it; the keeper never came down —
-  Maud found someone to ring for him. Next hook: `CHAPTER ONE: THE STORM OUTSIDE`.
+  Maud found someone to ring for him. The finish card leads with **Chapter Zero
+  complete** and points to more stories in the Bellwake universe.
 
 Post-submission passes (1 Jan 2027): the v2 narrative pass added the keeper's
 lantern, turning gate toasts and the 3 s arrival dwell; the competitive pass then
@@ -77,7 +97,10 @@ shadows, film post chain, quality selector, `SAVE STILL`, run traces + verifier,
 first-30 s ring cue/gate beacon, and cold-start asset deferral. Mechanics and
 run tuning are unchanged. The Tiiny deploy was updated with this build on
 1 Jan 2027, including the run-card PNG export, poster and OG image; `verify.html`
-and run cards live in this tree. Verified with the `?auto=1` autopilot run and the
+and run cards live in this tree. A later 1 Jan redeploy added the one-click
+verifier demo (`demo-trace.json`, 0:29.54 autopilot crossing), the `BEAT THIS
+CROSSING` challenge copy, the standalone repo framing, and the MIT license.
+Verified with the `?auto=1` autopilot run, the offline trace scorer and the
 sandbox cold-load suite.
 
 ## Controls
@@ -91,6 +114,7 @@ sandbox cold-load suite.
 | `Launch` button | Start the run |
 | `QUALITY` / `SAVE STILL` | Cycle render tier (High/Medium/Low) · export a PNG still |
 | `COPY RUN CARD` / `SAVE RUN CARD PNG` / `VERIFY RUN` | Share the finish card + trace link · export a shareable PNG run card · open `verify.html` |
+| `BEAT THIS CROSSING` | Copy a short challenge message with this run's verified replay link |
 
 Clean centre crossings build a **streak** (centre = ×2); missing a gate breaks
 it. Best crossing time and longest streak persist between visits. Touch
@@ -126,7 +150,8 @@ bypass for an emergency with `SKIP_SECRET_SCAN=1` or `git commit --no-verify`.
 - `src/post.js` — film post chain: bloom, brush/ink pass, split-tone grade, vignette, grain
 - `src/look.js` — procedural PMREM environment, sky dome, shared world-space sonar field, glint-capped brass, wet waterline, contact shadows
 - `src/trace.js` — deterministic 120 Hz input recorder, replay scorer, SHA-256 replay hash, trace encode/decode, run-card text
-- `verify.html` / `verify.css` / `src/verify.js` — local run verifier and replay viewer
+- `verify.html` / `verify.css` / `src/verify.js` — local run verifier and replay viewer (preloads `demo-trace.json`)
+- `demo-trace.json` — verified autopilot demonstration crossing (0:29.54, 3/3 gates)
 - `tools/verify-trace.mjs` — Node CLI scorer for trace files
 - `src/runcard.js` — canvas-rendered shareable run-card PNG (replayed route + stats + hash)
 - `src/pulses.js` — Maud's sonar ring pulses that reveal the walls
@@ -145,9 +170,11 @@ owner-directed Devin build. The finishing pass (narrative and visual polish,
 run traces + verifier, run-card PNG export, onboarding, cold-start tuning,
 deployment, QA and docs) was completed locally on 2027-01-01.
 Full prompt/provenance: [`PROMPT.md`](PROMPT.md). GLB models were generated with
-Tripo and audio carried over from the parent Bellwake project (ElevenLabs
-masters, documented in the repo root `TOOLS.md`); every GLB has a procedural
-fallback in code.
+Tripo for this chapter; audio was generated with ElevenLabs as part of the
+shared Bellwake universe and is bundled with this standalone build. Every GLB
+has a procedural fallback in code.
 
-Part of the Bellwake project in this repository's root — the 2D chart racer is
-the main game; this is its 3D Chapter Zero sibling.
+Bellwake — The Flooded Belfry is an independent, focused competition submission
+at https://github.com/udirobert/belfry. It shares the Bellwake universe and
+lore with other chapters, but this repository, build and deployment are
+self-contained. Code is MIT licensed; see [`LICENSE`](LICENSE).

@@ -178,12 +178,14 @@ body.clean #hud, body.clean #toast, body.clean #hint, body.clean #tools, body.cl
 .rc-hash { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
 .rc-hash code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; color: var(--tide); letter-spacing: 0.06em; }
 .rc-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-#copyCard {
+#copyCard, #copyChallenge {
   font-family: Georgia, serif; font-size: 10px; letter-spacing: 0.16em; color: var(--cream);
   background: rgba(215, 166, 74, 0.14); border: 1px solid rgba(215, 166, 74, 0.5);
   border-radius: 2px; padding: 7px 10px; cursor: pointer;
 }
-#copyCard:hover, #saveCard:hover { background: rgba(215, 166, 74, 0.28); }
+#copyChallenge { border-color: rgba(127, 214, 232, 0.55); background: rgba(127, 214, 232, 0.08); }
+#copyCard:hover, #copyChallenge:hover, #saveCard:hover { background: rgba(215, 166, 74, 0.28); }
+#copyChallenge:hover { background: rgba(127, 214, 232, 0.2); }
 #saveCard {
   font-family: Georgia, serif; font-size: 10px; letter-spacing: 0.16em; color: var(--cream);
   background: rgba(127, 214, 232, 0.10); border: 1px solid rgba(127, 214, 232, 0.42);

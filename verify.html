@@ -14,7 +14,7 @@
   <header>
     <div class="overline">BELLWAKE &middot; CHAPTER ZERO</div>
     <h1>Run Verifier</h1>
-    <p class="intro">Every crossing can be recorded as a compact input trace. This page replays it at 120 Hz through the same skiff physics and checks the claimed time, gates, best streak and replay hash. No screenshots needed.</p>
+    <p class="intro">Every crossing can be recorded as a compact input trace. This page replays it at 120 Hz through the same skiff physics and checks the claimed time, gates, best streak and replay hash. No server, no screenshots. The verified autopilot demo below loads by default.</p>
   </header>
 
   <section id="empty" class="panel">
@@ -23,6 +23,7 @@
     <div class="row">
       <button id="verifyBtn" type="button">Verify trace</button>
       <label class="filebtn">Open trace JSON<input id="file" type="file" accept=".json,application/json,text/plain"></label>
+      <a class="quiet" href="./verify.html">Watch demo run</a>
       <a class="quiet" href="./">Play Bellwake</a>
     </div>
   </section>
@@ -53,6 +54,7 @@
     </div>
     <div class="row">
       <button id="copy" type="button">Copy run card</button>
+      <button id="newTrace" type="button">Verify another trace</button>
       <a class="quiet" href="./">Play Bellwake</a>
     </div>
     <details>

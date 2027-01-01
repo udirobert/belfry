@@ -2,5 +2,11 @@
   "name": "belfry-chapter-zero",
   "private": true,
   "type": "module",
-  "description": "Bellwake — Chapter Zero: The Flooded Belfry (static web game + run verifier)"
+  "description": "Bellwake — The Flooded Belfry: standalone 3D chapter + verifiable run replay",
+  "license": "MIT",
+  "homepage": "https://belfry.tiiny.site/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/udirobert/belfry.git"
+  }
 }

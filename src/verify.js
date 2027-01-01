@@ -218,7 +218,7 @@ function showInvalid(reason, raw) {
   if (raw) $('raw').textContent = raw;
 }
 
-function showTrace(trace) {
+function showTrace(trace, { demo = false } = {}) {
   const r = verifyTrace(trace, { samples: true });
   if (!r || !r.ok || !r.samples) {
     let raw = '';
@@ -229,7 +229,7 @@ function showTrace(trace) {
   res = r;
   playing = false;
   $('play').textContent = 'Play replay';
-  $('badge').textContent = 'VERIFIED RUN';
+  $('badge').textContent = demo ? 'VERIFIED DEMO RUN' : 'VERIFIED RUN';
   $('badge').classList.remove('bad');
   $('vTime').textContent = formatTraceTime(r.time);
   $('vGates').textContent = `${r.gates}/${r.gatesTotal}`;
@@ -239,7 +239,8 @@ function showTrace(trace) {
   $('vReason').textContent = '';
   const splits = (r.gateTimes || []).filter(Number.isFinite).map((s, i) => `G${i + 1} ${formatTraceTime(s)}`).join(' · ');
   const woken = (r.woken || []).filter(Boolean).length;
-  $('vMeta').textContent = `${r.rings} ring${r.rings === 1 ? '' : 's'} · ${woken}/${r.gatesTotal} gate${r.gatesTotal === 1 ? '' : 's'} woken${splits ? ' · ' + splits : ''} · replayed locally, no server needed`;
+  const lead = demo ? 'Autopilot demonstration crossing · ' : '';
+  $('vMeta').textContent = `${lead}${r.rings} ring${r.rings === 1 ? '' : 's'} · ${woken}/${r.gatesTotal} gate${r.gatesTotal === 1 ? '' : 's'} woken${splits ? ' · ' + splits : ''} · replayed locally, no server needed`;
   $('raw').textContent = JSON.stringify({
     ok: r.ok, time: +r.time.toFixed(3), gates: r.gates, gatesTotal: r.gatesTotal,
     bestStreak: r.bestStreak, hash: r.hash, steps: r.steps, rings: r.rings,
@@ -261,6 +262,19 @@ function loadFromText(text) {
   }
 }
 
+async function loadDemo() {
+  try {
+    const resp = await fetch('./demo-trace.json', { cache: 'no-cache' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const trace = await resp.json();
+    showTrace(trace, { demo: true });
+    startPlay();
+  } catch (e) {
+    showPanel('empty');
+    setClock(0);
+  }
+}
+
 function loadFromLocation() {
   const hash = location.hash || '';
   const search = location.search || '';
@@ -270,7 +284,7 @@ function loadFromLocation() {
     const m = search.match(/[?&]run=([^&]+)/);
     if (m) param = m[1];
   }
-  if (!param) { showPanel('empty'); setClock(0); return; }
+  if (!param) { loadDemo(); return; }
   try {
     const trace = decodeTraceParam(decodeURIComponent(param));
     showTrace(trace);
@@ -290,6 +304,12 @@ $('file').addEventListener('change', async e => {
   e.target.value = '';
 });
 $('play').addEventListener('click', startPlay);
+$('newTrace').addEventListener('click', () => {
+  playing = false;
+  $('play').textContent = 'Play replay';
+  showPanel('empty');
+  $('paste').focus();
+});
 $('scrub').addEventListener('input', e => {
   if (!res) return;
   playing = false;

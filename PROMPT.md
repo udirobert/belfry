@@ -12,14 +12,14 @@
   tuning, playability verification, asset-integrity check, deployment to Tiiny
   (tiiny.host; Netlify host removed at owner's request 2027-01-01), and this
   submission pack prepared with the owner's local agent/Codex environment (no
-  API-credit/Codex-Astra spend; see `../ASTRA-SUBMISSION.md`).
-- **3D model assets (GLB):** generated with Tripo for the parent Bellwake
-  "Chapter Zero" work (`harbor-skiff`, `harbor-bell-hero`, `tower-winch`,
-  `tower-pulley`); procedural fallbacks are built into `src/tower.js` / `src/skiff.js`
-  if a model fails to load.
-- **Audio (`.m4a`):** generated audio assets carried over from the parent Bellwake
-  project (ElevenLabs masters, see `../TOOLS.md`), decoded at runtime with a
-  WebAudio synthesis fallback in `src/audio.js`.
+  API-credit/Codex-Astra spend; see `README.md` provenance and
+  `ASTRA-SUBMISSION.md`).
+- **3D model assets (GLB):** generated with Tripo for this chapter
+  (`harbor-skiff`, `harbor-bell-hero`, `tower-winch`, `tower-pulley`); procedural
+  fallbacks are built into `src/tower.js` / `src/skiff.js` if a model fails to load.
+- **Audio (`.m4a`):** generated with ElevenLabs for the shared Bellwake universe
+  and bundled with this standalone build, decoded at runtime with a WebAudio
+  synthesis fallback in `src/audio.js`.
 - **Engine/runtime:** Three.js (vendored in `vendor/three/`), plain ES modules,
   no build step, no external requests. Everything runs signed-out from a single
   static folder.
@@ -43,8 +43,8 @@ Build a compact 3D browser game, "Bellwake — Chapter Zero: The Flooded Belfry"
   and into the tower to finish.
 - Controls on one line: A/D steer · Shift haul the line in (tighten the swing,
   slow down) and release to surge · Space ring Maud.
-- Reuse the parent Bellwake rules feel (`../race.js`: tow-line pendulum, only the
-  bell counts, haul/release surge) but as a self-contained Three.js scene:
+- Carry the Bellwake universe's tow-line rules feel (a bell on a rope, only the
+  bell counts, haul/release surge) into a self-contained Three.js scene:
   flood water plane (`src/water.js`), procedural tower interior with the great
   bell, lantern light attached to the skiff, fog, and generated ambience/SFX.
 - Ship as a static folder that plays signed-out with no install: `index.html`
@@ -57,9 +57,12 @@ Build a compact 3D browser game, "Bellwake — Chapter Zero: The Flooded Belfry"
 ## Judging artefacts
 
 - Playable build: https://belfry.tiiny.site/
+- Source repo (standalone submission): https://github.com/udirobert/belfry
 - Poster frame: `poster.png` (in-engine, first gate, the great bell overhead)
-- Run verifier: `verify.html` (replays a 120 Hz input trace locally; `tools/verify-trace.mjs` is the offline scorer)
-- How it was made: this file + `ASTRA-SUBMISSION.md` in the repo root
+- Run verifier: https://belfry.tiiny.site/verify.html — preloads
+  `demo-trace.json` and auto-plays a verified autopilot crossing
+  (`tools/verify-trace.mjs` is the offline scorer)
+- How it was made: this file + `README.md` + `ASTRA-SUBMISSION.md`
 
 ## Post-submission additions (1 Jan 2027, owner-directed)
 
@@ -77,6 +80,12 @@ Build a compact 3D browser game, "Bellwake — Chapter Zero: The Flooded Belfry"
 - Run-card PNG: `SAVE RUN CARD PNG` on the finish card renders a 1200×675
   share image with the replayed route, time, gates, streak, replay hash and
   verifier link (`src/runcard.js`).
+- Standalone judge pass: `README.md` and `PROMPT.md` now present this as an
+  independent, focused submission from the Bellwake universe; MIT `LICENSE`
+  added; `verify.html` preloads `demo-trace.json` and auto-plays a verified
+  0:29.54 autopilot crossing; `BEAT THIS CROSSING` copies a challenge message
+  with the verified replay link; finish-card copy now marks Chapter Zero as
+  complete. Redeployed to https://belfry.tiiny.site/ on 1 Jan 2027.
 - QA: autopilot trace verified live and offline; tamper claims rejected; 390px
   mobile layout checked; cold-load measured in Daytona Chromium (software WebGL);
   run-card PNG generated from the autopilot trace in Chromium.

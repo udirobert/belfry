@@ -20,7 +20,7 @@ const ui = {
   quality: $('quality'), savepic: $('savepic'), stats: $('stats'),
   ringcue: $('ringcue'), ringBtn: document.querySelector('#touch [data-ring]'),
   runCard: $('runCard'), rcTime: $('rcTime'), rcGates: $('rcGates'), rcStreak: $('rcStreak'),
-  rcHash: $('rcHash'), copyCard: $('copyCard'), saveCard: $('saveCard'), openVerify: $('openVerify'),
+  rcHash: $('rcHash'), copyCard: $('copyCard'), saveCard: $('saveCard'), copyChallenge: $('copyChallenge'), openVerify: $('openVerify'),
 };
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -432,6 +432,7 @@ function launch() {
   beaconPop = 0;
   ui.toast.classList.remove('show');
   if (ui.copyCard) ui.copyCard.textContent = 'COPY RUN CARD';
+  if (ui.copyChallenge) ui.copyChallenge.textContent = 'BEAT THIS CROSSING';
   if (ui.saveCard) { ui.saveCard.disabled = false; ui.saveCard.textContent = 'SAVE RUN CARD PNG'; }
   Object.assign(sim, createSim());
   waterY = 0; tierIdx = 0; rising = false; activeGate = 0;
@@ -489,21 +490,38 @@ if (ui.saveCard) {
   });
 }
 
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    ta.remove();
+    return ok;
+  }
+}
+
 if (ui.copyCard) {
   ui.copyCard.addEventListener('click', async () => {
     if (!runTrace || !runResult || !runResult.ok) return;
     const text = runCardText({ ...runResult, verifyUrl: runShareUrl });
-    try {
-      await navigator.clipboard.writeText(text);
-      ui.copyCard.textContent = 'COPIED';
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); ui.copyCard.textContent = 'COPIED'; } catch {}
-      ta.remove();
-    }
+    if (await copyText(text)) ui.copyCard.textContent = 'COPIED';
     setTimeout(() => { if (ui.copyCard) ui.copyCard.textContent = 'COPY RUN CARD'; }, 1600);
+  });
+}
+
+if (ui.copyChallenge) {
+  ui.copyChallenge.addEventListener('click', async () => {
+    if (!runTrace || !runResult || !runResult.ok) return;
+    const text = `Beat my ${formatTraceTime(runResult.time)} crossing in Bellwake — The Flooded Belfry ` +
+      `(${runResult.gates}/${runResult.gatesTotal} gates, best streak ×${runResult.bestStreak}). ` +
+      `Verified replay: ${runShareUrl}`;
+    if (await copyText(text)) ui.copyChallenge.textContent = 'CHALLENGE COPIED';
+    setTimeout(() => { if (ui.copyChallenge) ui.copyChallenge.textContent = 'BEAT THIS CROSSING'; }, 1800);
   });
 }
 
